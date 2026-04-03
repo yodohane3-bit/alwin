@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>アルウィン なんでも案内 AI版</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Bebas+Neue&display=swap');
+
+  :root {
+    --green: #1a6b3c;
+    --green-light: #2d9a5a;
+    --green-dark: #0e3d22;
+    --gold: #c9a84c;
+    --cream: #faf6ee;
+    --dark: #111;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--green-dark);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  header {
+    width: 100%;
+    background: var(--green-dark);
+    padding: 14px 16px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 2px solid var(--gold);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .logo-badge {
+    background: var(--gold);
+    color: var(--green-dark);
+    font-family: 'Bebas Neue', cursive;
+    font-size: 20px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .header-title {
+    color: var(--cream);
+    font-weight: 900;
+    font-size: 14px;
+    line-height: 1.3;
+    flex: 1;
+    min-width: 0;
+  }
+  .header-title span {
+    display: block;
+    font-size: 10px;
+    color: var(--gold);
+    font-weight: 400;
+    letter-spacing: 0.5px;
+  }
+
+  /* APIキー設定エリア */
+  #api-setup {
+    width: 100%;
+    max-width: 640px;
+    padding: 16px 12px;
+  }
+  .api-box {
+    background: rgba(201,168,76,0.15);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 16px;
+    color: var(--cream);
+  }
+  .api-box h3 {
+    font-size: 13px;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .api-box p {
+    font-size: 12px;
+    color: #bbb;
+    margin-bottom: 10px;
+    line-height: 1.6;
+  }
+  .api-input-row {
+    display: flex;
+    gap: 8px;
+  }
+  .api-input-row input {
+    flex: 1;
+    min-width: 0;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(201,168,76,0.4);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--cream);
+    font-size: 12px;
+    font-family: monospace;
+    outline: none;
+  }
+  .api-input-row input:focus { border-color: var(--gold); }
+  .api-input-row button {
+    background: var(--gold);
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    color: var(--green-dark);
+    font-weight: 900;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .api-saved {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #7dcc9a;
+    margin-top: 8px;
+  }
+
+  #chat-container {
+    width: 100%;
+    max-width: 640px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 12px;
+    gap: 14px;
+  }
+
+  .welcome {
+    background: linear-gradient(135deg, var(--green) 0%, var(--green-dark) 100%);
+    border: 1px solid var(--gold);
+    border-radius: 16px;
+    padding: 20px;
+    color: var(--cream);
+    text-align: center;
+  }
+  .welcome .icon { font-size: 36px; margin-bottom: 8px; }
+  .welcome h2 { font-size: 17px; font-weight: 900; margin-bottom: 6px; color: var(--gold); }
+  .welcome p { font-size: 12px; line-height: 1.7; color: #ccc; }
+
+  .suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+  .suggest-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(201,168,76,0.4);
+    color: var(--cream);
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-family: 'Noto Sans JP', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .suggest-btn:hover, .suggest-btn:active {
+    background: var(--gold);
+    color: var(--green-dark);
+  }
+
+  .msg {
+    display: flex;
+    gap: 10px;
+    animation: fadeUp 0.3s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .avatar.ai { background: var(--gold); }
+  .avatar.user { background: var(--green-light); }
+
+  .bubble {
+    max-width: 82%;
+    padding: 12px 16px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .msg.ai .bubble {
+    background: var(--cream);
+    color: var(--dark);
+    border-top-left-radius: 4px;
+  }
+  .msg.user .bubble {
+    background: var(--green-light);
+    color: white;
+    border-top-right-radius: 4px;
+  }
+
+  .shop-card {
+    background: white;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-top: 8px;
+    border-left: 4px solid var(--green);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .shop-card .shop-name { font-weight: 900; font-size: 15px; color: var(--green-dark); margin-bottom: 4px; }
+  .shop-card .shop-area {
+    font-size: 11px; color: var(--green); background: #e8f5ee;
+    display: inline-block; padding: 2px 8px; border-radius: 10px; margin-bottom: 8px; font-weight: 700;
+  }
+  .shop-card .menu-item { font-size: 13px; color: #333; padding: 3px 0; border-bottom: 1px dashed #eee; }
+  .shop-card .menu-item:last-child { border-bottom: none; }
+  .shop-card .payment { font-size: 11px; color: #888; margin-top: 8px; }
+  .shop-card .note { font-size: 11px; color: #2d9a5a; margin-top: 6px; }
+
+  .loading .bubble {
+    display: flex; gap: 5px; align-items: center; padding: 14px 18px;
+  }
+  .dot {
+    width: 8px; height: 8px; background: var(--green); border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-6px); }
+  }
+
+  #input-area {
+    width: 100%;
+    max-width: 640px;
+    padding: 10px 12px;
+    background: var(--green-dark);
+    border-top: 1px solid rgba(201,168,76,0.3);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    position: sticky;
+    bottom: 0;
+    box-sizing: border-box;
+  }
+  #user-input {
+    flex: 1;
+    min-width: 0;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(201,168,76,0.4);
+    border-radius: 24px;
+    padding: 12px 16px;
+    color: var(--cream);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  #user-input::placeholder { color: rgba(255,255,255,0.4); }
+  #user-input:focus { border-color: var(--gold); }
+
+  #send-btn {
+    background: var(--gold);
+    border: none;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.15s;
+    flex-shrink: 0;
+  }
+  #send-btn:active { transform: scale(0.93); }
+  #send-btn svg { width: 20px; height: 20px; fill: var(--green-dark); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-badge">ALWIN</div>
+  <div class="header-title">
+    なんでも案内 AI版
+    <span>松本山雅FC ホームゲーム情報</span>
+  </div>
+</header>
+
+<div id="api-setup">
+  <div class="api-box">
+    <h3>🔑 Anthropic APIキーを入力してください</h3>
+    <p>Anthropic ConsoleでAPIキーを取得して入力してください。<br>入力後はこのデバイスに保存され、次回から自動入力されます。</p>
+    <div class="api-input-row">
+      <input type="password" id="api-key-input" placeholder="sk-ant-..." />
+      <button onclick="saveApiKey()">保存</button>
+    </div>
+    <div class="api-saved" id="api-saved">✅ APIキー設定済み・AI案内が使えます</div>
+  </div>
+</div>
+
+<div id="chat-container">
+  <div class="welcome">
+    <div class="icon">⚽</div>
+    <h2>アルウィン なんでも案内 AI版</h2>
+    <p>グルウィンのこと、ルールのこと、<br>ホームゲームのことなら何でも聞いてください！<br><small style="color:#aaa">※AIが意味を理解して答えます</small></p>
+  </div>
+  <div class="suggestions">
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">🍗 信州らしいもの食べたい</button>
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">🍺 ビール飲みたい</button>
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">👶 子供が喜びそうなもの</button>
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">💳 PayPay使えるお店は？</button>
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">🏟️ 缶ビールは持ち込める？</button>
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">♿ 車椅子での観戦は？</button>
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">🔥 おすすめは？</button>
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">🥩 山賊焼はどこ？</button>
+  </div>
+</div>
+
+<div id="input-area">
+  <input type="text" id="user-input" placeholder="何でも聞いてください..." />
+  <button id="send-btn" onclick="sendMessage()">
+    <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+  </button>
+</div>
+
+<script>
+// =====================
+// 店舗データ（全61店）
+// =====================
+const SHOP_DATA = [
+  {id:1,area:"AREA1 メインスタンド",name:"喫茶山雅",genre:"カフェ・弁当",keywords:["コーヒー","弁当","カツサンド","ナゲット","選手プロデュース","山雅","信州"],menus:[{n:"喫茶山雅弁当",p:700},{n:"必勝カツサンド",p:800},{n:"チキンナゲット5個",p:500},{n:"コーヒー",p:500}],payment:"現金・d払い・各種QR・クレカ・電子マネー",note:"選手プロデュースメニューあり"},
+  {id:2,area:"AREA1 メインスタンド",name:"ソコカフェ",genre:"たこ焼き・軽食",keywords:["たこ焼き","唐揚げ","から揚げ","ビール","ポテト","稲荷","寿司"],menus:[{n:"たこ焼き",p:650},{n:"唐揚げ",p:600},{n:"ポテトフライ",p:600},{n:"からし稲荷",p:350},{n:"助六寿司",p:450}],payment:"現金・PayPay",note:"対戦相手メニュー提供予定"},
+  {id:3,area:"AREA1 メインスタンド",name:"バーデン・バーデン",genre:"ドイツ料理・ソーセージ",keywords:["ソーセージ","ホットドッグ","カリーブルスト","ドイツ","スタめし"],menus:[{n:"ソーセージ盛り合わせ",p:700},{n:"ホットドッグ",p:750},{n:"カリーブルスト",p:800}],payment:"現金・PayPay",note:"手作りソーセージ"},
+  {id:4,area:"AREA1 メインスタンド",name:"四川乃華",genre:"中華料理",keywords:["エビマヨ","焼きそば","肉まん","山賊","中華"],menus:[{n:"エビマヨ",p:1500},{n:"上海焼きそば",p:1000},{n:"肉まん",p:400},{n:"中華屋さんの山賊",p:700}],payment:"現金・d払い・PayPay・auPay・楽天Pay・クレカ"},
+  {id:5,area:"AREA1 メインスタンド",name:"エイワ＆soraya",genre:"クラフトビール・山賊バーガー",keywords:["地ビール","クラフトビール","穂高","山賊バーガー","バーガー","北アルプス","安曇野"],menus:[{n:"穂高ビール大",p:900},{n:"穂高ビール中",p:700},{n:"山賊バーガー",p:750},{n:"バーガーBOX",p:1000}],payment:"現金・PayPay",note:"北アルプス伏流水×安曇野産ホップ"},
+  {id:6,area:"AREA3 3ゲート",name:"グラン・シャリオ・コンパニー",genre:"屋台・軽食",keywords:["唐揚げ","から揚げ","ポテト","焼きそば","オムそば","チーズハットク"],menus:[{n:"黄金鶏唐揚げ",p:600},{n:"ふりふりポテト",p:300},{n:"肉入り焼そば",p:500},{n:"オムそば",p:600},{n:"チーズハットク",p:500}],payment:"現金・PayPay",note:"イベント出展のみ・20種類以上"},
+  {id:7,area:"AREA3 3ゲート",name:"すずらんハウス",genre:"ソフトクリーム・軽食",keywords:["ソフトクリーム","スモークチキン","かつ棒","駒ヶ根","子供","子ども"],menus:[{n:"すずらんソフトクリーム",p:450},{n:"スモーク・チキン",p:700},{n:"駒ヶ根ソースかつ棒",p:500}],payment:"現金・PayPay"},
+  {id:8,area:"AREA3 3ゲート",name:"タイ料理 アローイ・アロイ",genre:"タイ料理",keywords:["タイ","トムヤム","ガパオ","パッタイ","カーオマンガイ","ラーメン","エスニック","アジア"],menus:[{n:"タイラーメン",p:1200},{n:"パッタイ",p:1000},{n:"ガパオライス",p:1000},{n:"カーオマンガイ",p:1200},{n:"トムヤム焼飯",p:1200}],payment:"現金・d払い・PayPay・メルペイ"},
+  {id:9,area:"AREA3 3ゲート",name:"ジェリーズポップコーン アルプス",genre:"スナック",keywords:["ポップコーン","子供","子ども","おやつ","スナック"],menus:[{n:"キャラメルポップコーン",p:500}],payment:"現金"},
+  {id:10,area:"AREA4 4ゲート",name:"IRORI EXPRESS",genre:"丼・山賊焼",keywords:["豚カツ丼","炙り豚","山賊焼","サーティワン","アイス","丼","信州","長野"],menus:[{n:"豚カツ丼",p:1000},{n:"炙り豚丼",p:1000},{n:"味噌山賊焼き",p:800},{n:"サーティワンアイスクリーム",p:400}],payment:"現金・PayPay",note:"サーティワン販売あり"},
+  {id:11,area:"AREA4 4ゲート",name:"やきそば よっちゃん",genre:"焼きそば",keywords:["富士宮やきそば","焼きそば","ジャンボフランク","B級グルメ"],menus:[{n:"富士宮やきそば",p:750},{n:"三河ジャンボフランク",p:750}],payment:"現金・PayPay"},
+  {id:12,area:"AREA4 4ゲート",name:"オクトパスファイヤーズ",genre:"たこ焼き・スナック",keywords:["たこ焼き","チュロス","削りイチゴ","創作","子供","子ども"],menus:[{n:"創作たこ焼き",p:600},{n:"ロングチュロス",p:600},{n:"削りイチゴ(夏季)",p:600}],payment:"現金・d払い・PayPay・au PAY・メルペイ",note:"イベント出展のみ"},
+  {id:13,area:"AREA4 4ゲート",name:"stellinapitta&uanche",genre:"イタリアン・ピッツァ",keywords:["ピザ","ピッツァ","ナポリ","能登牛","コロッケ","ローストポーク","レモネード","イタリアン"],menus:[{n:"４種チーズピッツァS",p:1500},{n:"マルゲリータS",p:1200},{n:"能登牛コロッケ",p:500},{n:"ローストポーク丼",p:1000},{n:"レモネード",p:600}],payment:"現金・PayPay",note:"復興支援メニューあり"},
+  {id:14,area:"AREA4 4ゲート",name:"kitchen土野庫",genre:"ベーコン串・弁当",keywords:["ベーコン","炭火","串","弁当","自家製"],menus:[{n:"炭火焼きベーコン串小",p:600},{n:"炭火焼きベーコン串大",p:1000},{n:"テイクボックス",p:1000}],payment:"現金・PayPay"},
+  {id:15,area:"AREA5 バックスタンド",name:"SENRI 茜里 ＆ 城 GUSUKU",genre:"カフェ・沖縄料理",keywords:["ソフトクリーム","山賊焼","タコライス","沖縄","ポークたまご","あぐー豚","対戦相手フレーバー","子供","子ども"],menus:[{n:"ミルクソフトクリーム",p:500},{n:"山賊焼セット",p:1100},{n:"あぐー豚ソーセージセット",p:1100},{n:"タコライス",p:1000}],payment:"現金・PayPay",note:"毎試合対戦相手フレーバーのソフトクリーム"},
+  {id:16,area:"AREA5 バックスタンド",name:"ひだコロッケ本舗",genre:"コロッケ",keywords:["コロッケ","飛騨牛","揚げたて","岐阜","飛騨"],menus:[{n:"ひだコロッケ",p:300},{n:"プレミアムコロッケ",p:500},{n:"Vコロ",p:500},{n:"でかでかコロッケ",p:500},{n:"コロッケバーガーくろ助",p:600}],payment:"現金・PayPay"},
+  {id:17,area:"AREA5 バックスタンド",name:"DONER KEBAB",genre:"ケバブ",keywords:["ケバブ","チキン","ビーフ","エスニック"],menus:[{n:"チキンケバブ",p:700},{n:"ビーフケバブ",p:900},{n:"おつまみケバブ",p:800}],payment:"現金・d払い・PayPay・auPAY・楽天ペイ・クレカ",note:"イベント出展のみ"},
+  {id:18,area:"AREA5 バックスタンド",name:"RoomService#C9",genre:"カフェ・弁当",keywords:["お弁当","塩尻","カフェ","アルコール","軽食"],menus:[{n:"お弁当",p:1000},{n:"ドリンク",p:400}],payment:"現金・PayPay・au PAY"},
+  {id:19,area:"AREA5 バックスタンド",name:"crepe shop Sunny's",genre:"クレープ",keywords:["クレープ","スイーツ","子供","子ども","デザート","諏訪"],menus:[{n:"クレープ各種",p:650}],payment:"現金・d払い・PayPay・au PAY・楽天ペイ・メルペイ"},
+  {id:20,area:"AREA5 バックスタンド",name:"フードトラック二代目かとちゃん",genre:"焼肉・ホルモン",keywords:["ラム","カレー","ホルモン","ビビンバ","焼肉","がっつり"],menus:[{n:"和牛カレー",p:900},{n:"特上ラムロース",p:1000},{n:"MIXホルモン",p:1000},{n:"ビビンバ丼",p:1000}],payment:"現金・PayPay"},
+  {id:21,area:"AREA5 バックスタンド",name:"稲匠",genre:"山賊焼・コロッケ",keywords:["山賊焼","コロッケ","スイートコーン","信州","長野","郷土料理"],menus:[{n:"山賊焼",p:700},{n:"スィートコーンコロッケ",p:500}],payment:"現金・PayPay"},
+  {id:22,area:"AREA5 バックスタンド",name:"めし処宮島",genre:"ジンギスカン・軽食",keywords:["ジンギスカン","ジンギス丼","焼きそば","クレープ","羊","ラム"],menus:[{n:"ジンギス丼",p:1300},{n:"焼きそば",p:800},{n:"豚唐揚げ",p:600}],payment:"現金・クレカ・スマホ決済",note:"イベント出展のみ"},
+  {id:23,area:"AREA6 ガーデンテラス",name:"駅そば イイダヤ軒",genre:"そば・軽食",keywords:["そば","蕎麦","かき揚げ","おやき","稲荷","信州","長野","郷土料理","軽食","さっと食べたい"],menus:[{n:"かけそば",p:450},{n:"特大かき揚げそば",p:700},{n:"天玉そば",p:650},{n:"からしいなり",p:250},{n:"おやき",p:300}],payment:"現金・イオンPay・PayPay",note:"長い行列でも回転が早い"},
+  {id:24,area:"AREA6 ガーデンテラス",name:"肉のあづみ野屋",genre:"串焼き・山賊焼",keywords:["串焼き","山賊焼","牛串","豚串","唐揚げ","ご当地牛","安曇野","信州","長野"],menus:[{n:"長野県産牛串",p:650},{n:"安曇野産豚串",p:500},{n:"山賊焼き",p:500},{n:"唐揚げ",p:600}],payment:"現金・PayPay",note:"食肉店直営・対戦チームご当地牛串あり"},
+  {id:25,area:"AREA6 ガーデンテラス",name:"やきとり番長",genre:"焼き鳥・丼",keywords:["焼き鳥","美味だれ","上田","丼","焼きそば","レモンサワー","手羽先","信州","長野"],menus:[{n:"美味だれ焼き鳥",p:800},{n:"美味だれ焼き鳥丼",p:1000},{n:"美味だれ焼きそば",p:500},{n:"手羽先唐揚げ",p:650}],payment:"現金・PayPay"},
+  {id:26,area:"AREA6 ガーデンテラス",name:"旨肉キッチン",genre:"焼肉・チキン",keywords:["飯田","焼肉","チキン","バーガー","もつ煮","クラフトビール","南信州"],menus:[{n:"旨肉チキン",p:800},{n:"旨肉チキンバーガー",p:1000},{n:"クラフトビール",p:750},{n:"特製もつ煮",p:500}],payment:"現金"},
+  {id:27,area:"AREA6 ガーデンテラス",name:"元祖山賊",genre:"山賊焼・とりもつ",keywords:["山賊焼","とりもつ","玉子焼き","塩尻","発祥","創業80年","信州","長野","郷土料理"],menus:[{n:"元祖山賊焼",p:900},{n:"とりもつ煮",p:600},{n:"玉子焼きサンド",p:400}],payment:"現金・PayPay・d払い",note:"創業80年・塩尻発祥"},
+  {id:28,area:"AREA6 ガーデンテラス",name:"えん家",genre:"ラーメン",keywords:["ラーメン","醤油","味玉","チャーシュー","松本"],menus:[{n:"醤油らーめん",p:900},{n:"味玉らーめん",p:1100},{n:"味玉チャーシュー麺",p:1400}],payment:"現金・PayPay・LINE Pay・メルペイ・d払い・au PAY"},
+  {id:29,area:"AREA6 ガーデンテラス",name:"信州晴天(Harebare)",genre:"かき氷・スナック",keywords:["かき氷","ふわふわ","鶏皮","おにぎり","ポテト","夏","涼しい"],menus:[{n:"ふわっふわかき氷",p:600},{n:"鶏皮焼きそば",p:600},{n:"黄金肉巻きおにぎり棒",p:500}],payment:"現金・PayPay・AEON Pay",note:"イベント出展のみ"},
+  {id:30,area:"AREA6 ガーデンテラス",name:"Pizza Verde Matsumoto",genre:"ナポリピッツァ",keywords:["ピザ","薪窯","マルゲリータ","ナポリ","イタリアン","本格"],menus:[{n:"マルゲリータ",p:0}],payment:"現金・PayPay",note:"450〜550℃薪窯で60〜90秒焼き"},
+  {id:31,area:"AREA6 ガーデンテラス",name:"満てん",genre:"うなぎ",keywords:["うなぎ","鰻","串","かき氷","レモンスカッシュ","スタミナ","信州"],menus:[{n:"うなぎ串小",p:500},{n:"うなぎ串大",p:1000},{n:"うなぎきも",p:300}],payment:"現金・PayPay",note:"イベント出展のみ"},
+  {id:32,area:"AREA6 ガーデンテラス",name:"甘味処ぷー太郎",genre:"だんご・和スイーツ",keywords:["だんご","炭火","みたらし","ずんだ","くるみ","和スイーツ","子供","子ども","和菓子"],menus:[{n:"白あんずんだだんご",p:700},{n:"みたらし",p:700},{n:"くるみみそ",p:700}],payment:"現金・d払い・PayPay・メルペイ・クレカ・電子マネー",note:"イベント出展のみ・国産うるち米100%"},
+  {id:33,area:"AREA6 ガーデンテラス",name:"旅するキッチンカー Sunny side up",genre:"ブリトー",keywords:["ブリトー","栄養","管理栄養士","フィッシュ","ポテト","ヘルシー","体にやさしい"],menus:[{n:"シーザーブリトー",p:600},{n:"タルタルフィッシュブリトー",p:650},{n:"フライドポテト",p:500}],payment:"現金・PayPay",note:"イベント出展のみ・管理栄養士が作るワンハンドメニュー"},
+  {id:34,area:"AREA6 ガーデンテラス",name:"肉だんごパスタ ポコポキーノ",genre:"パスタ",keywords:["パスタ","肉だんご","イタリアン","諏訪"],menus:[{n:"ゴロッと肉だんごの熱々ショートパスタ",p:980}],payment:"現金・クレカ・PayPay・楽天ペイ・au PAY"},
+  {id:35,area:"AREA6 ガーデンテラス",name:"California Bear's",genre:"スイーツ・ドリンク",keywords:["りんご飴","スムージー","けずりフルーツ","チムニーコーヒー","りんご","安曇野","子供","子ども","インスタ映え"],menus:[{n:"フルーツスムージー",p:600},{n:"りんご飴",p:600},{n:"けずりフルーツ",p:700},{n:"チムニーコーヒー",p:600}],payment:"現金・クレカ・PayPay・LINEpay・メルペイ・d払い"},
+  {id:36,area:"AREA7 ガンズくん広場",name:"RIKOBO'S FOOD TRUCK",genre:"丼・ローストビーフ",keywords:["ローストビーフ","丼","温泉卵","がっつり"],menus:[{n:"ローストビーフ丼",p:1000}],payment:"現金・PayPay"},
+  {id:37,area:"AREA7 ガンズくん広場",name:"味の伝道師やまもと屋",genre:"肉まん・スムージー",keywords:["肉まん","豚まん","くりん豚","こんにゃく","スムージー","信州","南信州"],menus:[{n:"信州くりん豚まん1個",p:600},{n:"信州くりん豚まん2個",p:1000},{n:"玉こんにゃく串1本",p:200}],payment:"現金・d払い・PayPay・au PAY・楽天ペイ・メルペイ"},
+  {id:38,area:"AREA7 ガンズくん広場",name:"井上寅雄農園",genre:"いちごスイーツ",keywords:["イチゴ","いちご","かき氷","ミルク","サイダー","佐久","子供","子ども"],menus:[{n:"イチ氷",p:650},{n:"特製イチゴミルク",p:650},{n:"イチゴサイダー",p:600}],payment:"現金・クレカ・PayPay・suica・ID"},
+  {id:39,area:"AREA7 ガンズくん広場",name:"サンドロングルメ",genre:"バーガー",keywords:["バーガー","ブラジル","モンスターバーガー","ベーコン","がっつり","ボリューム"],menus:[{n:"ベーコンBBQグルメ",p:1500}],payment:"現金"},
+  {id:40,area:"AREA7 ガンズくん広場",name:"R_KITCHEN",genre:"ホットドッグ・バーガー",keywords:["ホットドッグ","NYスタイル","ニューヨーク","和牛バーガー","ハンバーガー","長野"],menus:[{n:"ニューヨークドッグ",p:800},{n:"プレーンドッグ",p:700},{n:"和牛ハンバーガー",p:0}],payment:"現金"},
+  {id:41,area:"AREA7 ガンズくん広場",name:"焼肉しゃぶしゃぶ ぶう",genre:"焼肉丼・勝ち飯",keywords:["必勝丼","勝ち飯","焼肉","キンパ","ビール","縁起","塩尻"],menus:[{n:"必勝丼",p:1200},{n:"絶対勝つ丼",p:1200},{n:"快勝丼",p:1200},{n:"国産牛キンパ",p:1000}],payment:"現金・PayPay・楽天Pay"},
+  {id:42,area:"AREA7 ガンズくん広場",name:"キノコLAPIN",genre:"石窯ピッツァ・ドリンク",keywords:["石窯ピザ","ピッツァ","山雅限定","マルゲリータ","ペパロニ","野沢菜","信州","長野"],menus:[{n:"マルゲリータ",p:1550},{n:"山雅限定グリーン味噌ジェノベーゼピザ",p:1550},{n:"ペパロニピザ",p:1600},{n:"野沢菜明太子もちピザ",p:1450}],payment:"現金・d払い・PayPay・メルペイ・au PAY・クレカ",note:"山雅限定メニューあり"},
+  {id:43,area:"AREA7 ガンズくん広場",name:"TAYFUN KEBAB",genre:"ケバブ",keywords:["ケバブ","サンド","ラップ","丼","ポテト","チーズハットク","エスニック"],menus:[{n:"ケバブサンド",p:800},{n:"ケバブラップ",p:1000},{n:"ケバブ丼",p:1000}],payment:"現金・PayPay",note:"イベント出展のみ"},
+  {id:44,area:"AREA7 ガンズくん広場",name:"京都利休生わらび餅諏訪",genre:"和スイーツ",keywords:["わらび餅","和スイーツ","モンドセレクション","和菓子","子供","子ども","諏訪"],menus:[{n:"生わらび餅ドリンク",p:600},{n:"カップ生わらび餅",p:400}],payment:"現金・PayPay",note:"イベント出展のみ"},
+  {id:45,area:"AREA7 ガンズくん広場",name:"MONTAGNE",genre:"山形郷土料理",keywords:["芋煮","山形","玉こんにゃく","おにぎり","さくらんぼ","東北","郷土料理"],menus:[{n:"山形芋煮",p:1150},{n:"山形芋煮(小)",p:650},{n:"玉こんにゃく",p:250}],payment:"現金・d払い・PayPay・メルペイ",note:"イベント出展のみ・山形牛使用"},
+  {id:46,area:"AREA7 ガンズくん広場",name:"せせらぎ山女魚園",genre:"川魚・山女魚",keywords:["やまめ","山女魚","塩焼き","川魚","信州","長野","朝日村","郷土料理","珍しい"],menus:[{n:"やまめの塩焼レギュラー",p:600},{n:"やまめの塩焼お見事サイズ",p:700}],payment:"現金",note:"朝日村の清流で育てたやまめ"},
+  {id:47,area:"AREA7 ガンズくん広場",name:"ボクノポテト",genre:"フライドポテト",keywords:["ポテト","じゃがいも","無農薬","山雅OB","安東輝","松本"],menus:[{n:"ボクノポテト(トマトorマヨ)",p:1000},{n:"ポテト(プレーン)",p:800}],payment:"現金",note:"山雅OB安東輝オーナー・自家栽培無農薬じゃがいも"},
+  {id:48,area:"AREA7 ガンズくん広場",name:"サムズアップ",genre:"カレー・多国籍料理",keywords:["カレー","スパイス","バターチキン","キーマ","ルーローハン","台湾","松本"],menus:[{n:"バターチキンカレー",p:1100},{n:"キーマカレー",p:1100},{n:"台湾魯肉飯(ルーローハン)",p:1100}],payment:"現金・PayPay"},
+  {id:49,area:"AREA7 ガンズくん広場",name:"pipi mauna",genre:"ジェラート・ソフトクリーム",keywords:["ジェラート","ソフトクリーム","下諏訪","手作り","子供","子ども","デザート"],menus:[{n:"ミルクソフトクリーム",p:500},{n:"ジェラートkids",p:300},{n:"レギュラージェラート",p:700}],payment:"現金・d払い・PayPay・au PAY・楽天ペイ・クレカ・電子マネー"},
+  {id:50,area:"AREA7 ガンズくん広場",name:"FOOD TRUCK HIGHFIVE",genre:"アメリカンフード",keywords:["バーガー","アメリカン","タコス","ポテト","ナチョス","チュロス","茅野"],menus:[{n:"ハンバーガー各種",p:1100},{n:"アメリカンタコス",p:1500},{n:"ポテト",p:500}],payment:"現金・各種スマホ決済・クレカ・電子マネー"},
+  {id:51,area:"AREA7 ガンズくん広場",name:"あづみ野栗 Sweets Trailer",genre:"栗スイーツ",keywords:["モンブラン","栗","シェイク","安曇野","信州","スイーツ","デザート"],menus:[{n:"モンブランシェイク",p:1250}],payment:"現金・PayPay",note:"安曇野栗農家直営"},
+  {id:52,area:"AREA7 ガンズくん広場",name:"SAKE KASU 日和",genre:"発酵ドリンク",keywords:["酒粕","スムージー","ノンアル","発酵","体に優しい","ヘルシー","松本","運転"],menus:[{n:"ノンアルコール酒粕スムージー各種",p:700}],payment:"現金・PayPay",note:"白砂糖不使用・発酵系"},
+  {id:53,area:"AREA7 ガンズくん広場",name:"ZO's キッチン",genre:"カレー・もつ煮",keywords:["カレー","もつ煮","ポテト","カレーパン","プロバスケ","元選手","珍しい"],menus:[{n:"豚しゃぶカレー",p:1400},{n:"モツ煮",p:600},{n:"チーズキーマカレー",p:1400},{n:"カレーパン",p:500}],payment:"現金・スマホ決済・クレカ",note:"元プロバスケ選手×栄養士の店長"},
+  {id:54,area:"AREA7 ガンズくん広場",name:"Food truck am",genre:"ポテト・ドリンク",keywords:["トルネードポテト","ポテト","ナタデコ","メロンソーダ","インスタ映え","山雅限定"],menus:[{n:"ノリノリトルネードポテト",p:700},{n:"ナタデココメロンソーダ",p:600}],payment:"現金・PayPay",note:"山雅ホームゲーム限定メニューあり"},
+  {id:55,area:"AREA7 ガンズくん広場",name:"うごくそばやさん",genre:"十割蕎麦",keywords:["蕎麦","そば","十割","八ヶ岳","本格","信州","長野","郷土料理"],menus:[{n:"十割かけ蕎麦並",p:900},{n:"十割もり蕎麦並",p:900}],payment:"現金・PayPay・クレカ",note:"挽きたて打ちたて茹でたて"},
+  {id:56,area:"AREA7 ガンズくん広場",name:"キッチンカーそら号",genre:"スイーツ・ワッフル",keywords:["ワッフル","ソフトクリーム","パフェ","バブルワッフル","子供","子ども","スイーツ"],menus:[{n:"ソフトワッフルレギュラー",p:700},{n:"ソフトクリームレギュラー",p:450},{n:"パフェ",p:500}],payment:"現金・d払い・PayPay・クレカ"},
+  {id:57,area:"AREA7 ガンズくん広場",name:"りんごのおもい松本店",genre:"りんご飴・ドリンク",keywords:["りんご飴","極薄","りんごソーダ","インスタ映え","映え","子供","子ども","松本"],menus:[{n:"りんごあめ",p:750},{n:"カットりんごあめ",p:820},{n:"りんごソーダー",p:500}],payment:"現金・PayPay"},
+  {id:58,area:"AREA7 ガンズくん広場",name:"café&bar jasmine",genre:"唐揚げ・フィリピン料理",keywords:["唐揚げ","から揚げ","ルンビア","フィリピン","エスニック","アジア"],menus:[{n:"からあげ",p:800},{n:"ルンビアルンビア",p:1000},{n:"ポテト",p:600}],payment:"現金"},
+  {id:59,area:"AREA7 ガンズくん広場",name:"信州たてしなファーム",genre:"揚げたて",keywords:["唐揚げ","から揚げ","ポテト","コロッケ","ハットグ","揚げたて","信州","長野","蓼科"],menus:[{n:"からポテセット",p:1000},{n:"本気のからあげ3個",p:500},{n:"本気のからあげ5個",p:700},{n:"本気のからあげ10個",p:1400},{n:"2種チーズとソーセージのハットグ",p:800},{n:"揚げたてコロッケ2個",p:400},{n:"揚げたてコロッケ3個",p:600}],payment:"現金",note:"注文が入ってから揚げる揚げたて至上主義"},
+  {id:60,area:"AREA7 ガンズくん広場",name:"CHAYHANEニコちゃんケバブ",genre:"ケバブ",keywords:["ケバブ","ピタパン","ナン","ポテト","ケバブピザ","エスニック","24年"],menus:[{n:"ピタパンケバブ",p:800},{n:"ナンロールケバブ",p:900},{n:"プレミアムケバブ",p:1000},{n:"ふりふりポテト",p:600},{n:"ケバブピザ",p:1100}],payment:"現金",note:"24年磨いた極旨ケバブ"},
+  {id:61,area:"AREA7 ガンズくん広場",name:"Gentle Kitchen G",genre:"バーガー・軽食",keywords:["チョウザメ","バーガー","揚げパン","おにぎり","ビール","珍しい","ゆうだい21"],menus:[{n:"チョウザメバーガー",p:1200},{n:"揚げパン",p:350},{n:"おにぎり",p:350},{n:"ビール",p:800}],payment:"現金・PayPay",note:"チョウザメフライ×オリジナルソース・ゆうだい21米使用"},
+];
+
+const RULES_TEXT = `
+【グッズショップ情報】
+- スタジアム内グッズ売店本店：タオルマフラー・グッズ・お土産など
+- サウスゾーン場外特設売店：試合当日営業
+- ハッピーくじブース：試合当日開催（試合によって内容変わる）
+- ファンパーク「山ガチャ」ブース：ガチャガチャ系グッズ
+- オンラインショップ：https://www.yamaga-onlineshop.com/
+- レアルスポーツ（松本市石芝）：ユニフォーム専門、平日11〜20時・土日祝10〜20時
+- 喫茶山雅（松本大手）：グッズも販売、11〜17時（不定休）
+- アイシティ21（山形村）・イオン豊科店でもサテライトショップあり
+- 主な定番グッズ：タオルマフラー・フラッグ・ユニフォーム・ガンズくんグッズ・選手キーホルダー・リストバンドなど
+
+【チケット情報】
+- 購入場所：ヤマガチケット（オンライン）、セブンイレブン（Pコード：592-960）、チケットぴあ
+- 席種：SS席（メイン中央最上級）、S席、A席、B席、ホーム自由席、アウェイ自由席
+- ホームは南側、アウェイは北側
+- 開門：キックオフ2時間前（シーズンパス保有者は2時間30分前から先行入場）
+- 障がい者手帳持参で半額（前売購入時は当日返金）
+- 車椅子席：メイン・バックスタンドにあり、介助者1名まで同エリア可
+- 未就学児：保護者膝上観戦は無料（チケット不要）
+- 転売チケットは無効になる場合あり
+- チケットのアップグレードは原則実施（試合により異なる）
+
+【いわき戦（4/5日）特別情報】
+- 試合：明治安田J2・J3百年構想リーグ 第9節 松本山雅FC vs いわきFC
+- 日時：2026年4月5日（日）14:00キックオフ
+- 開門：12:00（キックオフ2時間前）
+- 選手プロデュースメニュー：小田逸稀選手「いっちゃんの生姜焼き弁当」（喫茶山雅）
+- いわき戦特別メニュー：肉のあづみ野屋「福島県産和牛の串焼き」
+- ソコカフェ：対戦相手（いわき）メニュー提供予定
+- SENRI茜里：いわきFCカラーのソフトクリーム
+- ハッピーくじ開催あり
+- 新グッズ販売あり（アルウィンデザイングッズ、ぷっくりシール、リストバンド等）
+
+- 花火・爆竹・発煙筒・ガスホーン：持ち込み一切禁止
+- ビン・カン類：持ち込み禁止（移し替え用カップなし）
+- ペットボトル：2000mlまで可、2001ml以上は禁止
+- サッカーボール（むき出し）：ネット・バッグに入れれば可
+- クーラーボックス・ベビーカー等大型物：各ゲートでお預かり
+- ペット（動物）：禁止（盲導犬・聴導犬は除く）
+
+【エリア規制・アウェイサポーター】
+- アウェイグッズ着用でのホーム自由席・エキサイティングピッチシート・ちょっとピッチシートは入場不可
+- SS席・S席・A席・B席・アウェイ自由席は観戦可
+
+【応援マナー】
+- 車椅子席での立見禁止
+- 観客席上に立った応援禁止
+- フェンス・手すりへの腰掛け・またがり禁止
+- 場内での傘の使用禁止（クラブ承認のもののみ可）
+- ホイッスル・拡声器・チアホーン・ブブゼラ等使用禁止
+- 選手・審判への罵声・中傷禁止
+- 未就学児・小学生の単独観戦禁止（保護者同伴必須）
+
+【チケット】
+- 入場・離席時はチケット半券を必ず携帯
+- お手持ちの席種以外でのエリア移動は禁止
+
+【その他】
+- スタジアム内・信州スカイパーク内は全面禁煙
+- 路上駐車禁止（周辺は大変混雑します）
+- 泥酔者の入場をお断りする場合あり
+- 選手バスへの集団バス待ち禁止
+`;
+
+// =====================
+// APIキー管理
+// =====================
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key.startsWith('sk-ant-')) {
+    alert('APIキーは sk-ant- で始まる文字列です。確認してください。');
+    return;
+  }
+  localStorage.setItem('anthropic_api_key', key);
+  showApiSaved();
+}
+
+function showApiSaved() {
+  const saved = document.getElementById('api-saved');
+  const input = document.getElementById('api-key-input');
+  saved.style.display = 'flex';
+  input.value = '••••••••••••••••••••';
+}
+
+function getApiKey() {
+  return localStorage.getItem('anthropic_api_key') || '';
+}
+
+// =====================
+// 初期化
+// =====================
+window.addEventListener('load', () => {
+  const key = getApiKey();
+  if (key) {
+    document.getElementById('api-key-input').value = '••••••••••••••••••••';
+    showApiSaved();
+  }
+});
+
+// =====================
+// チャット
+// =====================
+const chatContainer = document.getElementById('chat-container');
+const userInput = document.getElementById('user-input');
+
+function shopToCard(shop, highlightMenus) {
+  // AIが言及したメニューを優先して1〜2品だけ表示
+  let showMenus = shop.menus.slice(0, 2);
+  if (highlightMenus && highlightMenus.length > 0) {
+    const matched = shop.menus.filter(m => highlightMenus.some(h => m.n.includes(h)));
+    if (matched.length > 0) showMenus = matched.slice(0, 2);
+  }
+  const menus = showMenus.map(m =>
+    `<div class="menu-item">${m.n}${m.p > 0 ? ` <strong>¥${m.p}</strong>` : ''}</div>`
+  ).join('');
+  return `
+    <div class="shop-card">
+      <div class="shop-name">${shop.name}</div>
+      <div class="shop-area">📍 ${shop.area}</div>
+      ${menus}
+    </div>`;
+}
+
+function addMessage(type, html) {
+  const div = document.createElement('div');
+  div.className = `msg ${type}`;
+  div.innerHTML = `
+    <div class="avatar ${type}">${type === 'ai' ? '⚽' : '👤'}</div>
+    <div class="bubble">${html}</div>`;
+  chatContainer.appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function addLoading() {
+  const div = document.createElement('div');
+  div.className = 'msg ai loading';
+  div.innerHTML = `<div class="avatar ai">⚽</div><div class="bubble"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+  chatContainer.appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  return div;
+}
+
+async function sendMessage() {
+  const text = userInput.value.trim();
+  if (!text) return;
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    alert('まずAPIキーを入力・保存してください。');
+    return;
+  }
+  userInput.value = '';
+  addMessage('user', text);
+  const loading = addLoading();
+
+  const shopsText = SHOP_DATA.map(s =>
+    `[${s.id}番/${s.area}] ${s.name}（${s.genre}）メニュー：${s.menus.map(m => m.n + (m.p > 0 ? `¥${m.p}` : '')).join('、')} / 支払：${s.payment}${s.note ? ` / 備考：${s.note}` : ''}`
+  ).join('\n');
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `あなたは松本山雅FCのホームスタジアム「サンプロ アルウィン」の非公式案内AIです。チームバモスのボランティアスタッフを補助します。
+グルウィン（スタジアムグルメ）・ルール・マナーについて親しみやすい日本語で答えてください。
+
+【グルウィン情報（全61店舗）】
+${shopsText}
+
+【ルール・マナー情報】
+${RULES_TEXT}
+
+回答ルール：
+- 箇条書きや「**太字**」は絶対に使わない。自然な会話文で答える
+- 店舗名を文中に含める（カードが自動表示されるため）
+- 複数該当する場合は最大3店舗に絞る
+- 各店舗は店名とエリアだけ軽く触れる程度でOK。メニュー詳細はカードに任せる
+- データにないことは「現地スタッフにお気軽にどうぞ」と伝える
+- 山雅サポーターへの親しみやすいトーンで
+- 「信州らしい」「子供向け」「ヘルシー」「がっつり」などの雰囲気ワードも解釈して答える
+- 回答は3〜4文程度のコンパクトな文章にまとめる`,
+        messages: [{ role: 'user', content: text }]
+      })
+    });
+
+    const data = await res.json();
+    loading.remove();
+
+    if (data.error) {
+      addMessage('ai', `エラー：${data.error.message}`);
+      return;
+    }
+
+    const answer = data.content?.[0]?.text || '答えが見つかりませんでした。';
+
+    // 言及された店舗IDを抽出してカードを追加
+    const mentionedIds = [];
+    SHOP_DATA.forEach(s => {
+      if (answer.includes(s.name)) mentionedIds.push(s);
+    });
+
+    let html = `<div>${answer.replace(/\*\*/g, '').replace(/\n/g, '<br>')}</div>`;
+    if (mentionedIds.length > 0) {
+      html += mentionedIds.slice(0, 3).map(s => shopToCard(s, [])).join('');
+    }
+    addMessage('ai', html);
+
+  } catch (e) {
+    loading.remove();
+    addMessage('ai', '通信エラーが発生しました。APIキーとネット接続を確認してください。');
+  }
+}
+
+function sendSuggestion(text) {
+  userInput.value = text;
+  sendMessage();
+}
+
+userInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendMessage();
+});
+</script>
+</body>
+</html>
