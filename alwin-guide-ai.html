@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>アルウィン なんでも案内 AI版</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Bebas+Neue&display=swap');
+
+  :root {
+    --green: #1a6b3c;
+    --green-light: #2d9a5a;
+    --green-dark: #0e3d22;
+    --gold: #c9a84c;
+    --cream: #faf6ee;
+    --dark: #111;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--green-dark);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  header {
+    width: 100%;
+    background: var(--green-dark);
+    padding: 14px 16px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 2px solid var(--gold);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .logo-badge {
+    background: var(--gold);
+    color: var(--green-dark);
+    font-family: 'Bebas Neue', cursive;
+    font-size: 20px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .header-title {
+    color: var(--cream);
+    font-weight: 900;
+    font-size: 14px;
+    line-height: 1.3;
+    flex: 1;
+    min-width: 0;
+  }
+  .header-title span {
+    display: block;
+    font-size: 10px;
+    color: var(--gold);
+    font-weight: 400;
+    letter-spacing: 0.5px;
+  }
+
+  /* データ読み込みバナー */
+  #data-status {
+    width: 100%;
+    max-width: 640px;
+    padding: 8px 12px 0;
+  }
+  .status-banner {
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .status-banner.loading { background: rgba(201,168,76,0.15); color: var(--gold); border: 1px solid rgba(201,168,76,0.3); }
+  .status-banner.success { background: rgba(45,154,90,0.15); color: #7dcc9a; border: 1px solid rgba(45,154,90,0.3); }
+  .status-banner.error { background: rgba(220,50,50,0.15); color: #ff9999; border: 1px solid rgba(220,50,50,0.3); }
+
+  /* APIキー設定エリア */
+  #api-setup {
+    width: 100%;
+    max-width: 640px;
+    padding: 16px 12px;
+  }
+  .api-box {
+    background: rgba(201,168,76,0.15);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 16px;
+    color: var(--cream);
+  }
+  .api-box h3 {
+    font-size: 13px;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .api-box p {
+    font-size: 12px;
+    color: #bbb;
+    margin-bottom: 10px;
+    line-height: 1.6;
+  }
+  .api-input-row {
+    display: flex;
+    gap: 8px;
+  }
+  .api-input-row input {
+    flex: 1;
+    min-width: 0;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(201,168,76,0.4);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--cream);
+    font-size: 12px;
+    font-family: monospace;
+    outline: none;
+  }
+  .api-input-row input:focus { border-color: var(--gold); }
+  .api-input-row button {
+    background: var(--gold);
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    color: var(--green-dark);
+    font-weight: 900;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .api-saved {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #7dcc9a;
+    margin-top: 8px;
+  }
+
+  #chat-container {
+    width: 100%;
+    max-width: 640px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 12px;
+    gap: 14px;
+  }
+
+  .welcome {
+    background: linear-gradient(135deg, var(--green) 0%, var(--green-dark) 100%);
+    border: 1px solid var(--gold);
+    border-radius: 16px;
+    padding: 20px;
+    color: var(--cream);
+    text-align: center;
+  }
+  .welcome .icon { font-size: 36px; margin-bottom: 8px; }
+  .welcome h2 { font-size: 17px; font-weight: 900; margin-bottom: 6px; color: var(--gold); }
+  .welcome p { font-size: 12px; line-height: 1.7; color: #ccc; }
+
+  .suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+  .suggest-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(201,168,76,0.4);
+    color: var(--cream);
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-family: 'Noto Sans JP', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .suggest-btn:hover, .suggest-btn:active {
+    background: var(--gold);
+    color: var(--green-dark);
+  }
+
+  .msg {
+    display: flex;
+    gap: 10px;
+    animation: fadeUp 0.3s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .avatar.ai { background: var(--gold); }
+  .avatar.user { background: var(--green-light); }
+
+  .bubble {
+    max-width: 82%;
+    padding: 12px 16px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .msg.ai .bubble {
+    background: var(--cream);
+    color: var(--dark);
+    border-top-left-radius: 4px;
+  }
+  .msg.user .bubble {
+    background: var(--green-light);
+    color: white;
+    border-top-right-radius: 4px;
+  }
+
+  .shop-card {
+    background: white;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-top: 8px;
+    border-left: 4px solid var(--green);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .shop-card .shop-name { font-weight: 900; font-size: 15px; color: var(--green-dark); margin-bottom: 4px; }
+  .shop-card .shop-area {
+    font-size: 11px; color: var(--green); background: #e8f5ee;
+    display: inline-block; padding: 2px 8px; border-radius: 10px; margin-bottom: 8px; font-weight: 700;
+  }
+  .shop-card .status-badge {
+    display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 10px;
+    margin-left: 6px; font-weight: 700;
+  }
+  .shop-card .status-badge.serving { background: #e8f5ee; color: var(--green); }
+  .shop-card .status-badge.today-limited { background: #fff3cd; color: #856404; }
+  .shop-card .status-badge.not-today { background: #f8d7da; color: #721c24; }
+  .shop-card .menu-item { font-size: 13px; color: #333; padding: 3px 0; border-bottom: 1px dashed #eee; }
+  .shop-card .menu-item:last-child { border-bottom: none; }
+  .shop-card .payment { font-size: 11px; color: #888; margin-top: 8px; }
+
+  .loading .bubble {
+    display: flex; gap: 5px; align-items: center; padding: 14px 18px;
+  }
+  .dot {
+    width: 8px; height: 8px; background: var(--green); border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-6px); }
+  }
+
+  #input-area {
+    width: 100%;
+    max-width: 640px;
+    padding: 10px 12px;
+    background: var(--green-dark);
+    border-top: 1px solid rgba(201,168,76,0.3);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    position: sticky;
+    bottom: 0;
+    box-sizing: border-box;
+  }
+  #user-input {
+    flex: 1;
+    min-width: 0;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(201,168,76,0.4);
+    border-radius: 24px;
+    padding: 12px 16px;
+    color: var(--cream);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  #user-input::placeholder { color: rgba(255,255,255,0.4); }
+  #user-input:focus { border-color: var(--gold); }
+
+  #send-btn {
+    background: var(--gold);
+    border: none;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.15s;
+    flex-shrink: 0;
+  }
+  #send-btn:active { transform: scale(0.93); }
+  #send-btn svg { width: 20px; height: 20px; fill: var(--green-dark); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-badge">ALWIN</div>
+  <div class="header-title">
+    なんでも案内 AI版
+    <span>松本山雅FC ホームゲーム情報</span>
+  </div>
+</header>
+
+<!-- データ読み込み状態 -->
+<div id="data-status"></div>
+
+<div id="api-setup">
+  <div class="api-box">
+    <h3>🔑 Anthropic APIキーを入力してください</h3>
+    <p>Anthropic ConsoleでAPIキーを取得して入力してください。<br>入力後はこのデバイスに保存され、次回から自動入力されます。</p>
+    <div class="api-input-row">
+      <input type="password" id="api-key-input" placeholder="sk-ant-..." />
+      <button onclick="saveApiKey()">保存</button>
+    </div>
+    <div class="api-saved" id="api-saved">✅ APIキー設定済み・AI案内が使えます</div>
+  </div>
+</div>
+
+<div id="chat-container">
+  <div class="welcome">
+    <div class="icon">⚽</div>
+    <h2>アルウィン なんでも案内 AI版</h2>
+    <p>グルウィンのこと、ルールのこと、<br>ホームゲームのことなら何でも聞いてください！<br><small style="color:#aaa">※AIが意味を理解して答えます</small></p>
+  </div>
+  <div class="suggestions">
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">🍗 信州らしいもの食べたい</button>
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">🍺 ビール飲みたい</button>
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">👶 子供が喜びそうなもの</button>
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">💳 PayPay使えるお店は？</button>
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">🏟️ 缶ビールは持ち込める？</button>
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">♿ 車椅子での観戦は？</button>
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">🔥 おすすめは？</button>
+    <button class="suggest-btn" onclick="sendSuggestion(this.textContent)">🥩 山賊焼はどこ？</button>
+  </div>
+</div>
+
+<div id="input-area">
+  <input type="text" id="user-input" placeholder="何でも聞いてください..." />
+  <button id="send-btn" onclick="sendMessage()">
+    <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+  </button>
+</div>
+
+<script>
+// =====================
+// Google Apps Script API URL
+// =====================
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbw-TxE_1GtmUf28iVW3s6xm3q7djuNcdWA89W7lPsssQ_g4yfU8VZ09gEBxr8QQG2Q_/exec';
+
+// スプレッドシートから読み込んだデータ
+let SHOP_DATA_LIVE = [];
+let dataLoaded = false;
+
+// =====================
+// スプレッドシートからデータ読み込み
+// =====================
+async function loadSheetData() {
+  const statusDiv = document.getElementById('data-status');
+  statusDiv.innerHTML = '<div class="status-banner loading">⏳ 当日メニューを読み込み中...</div>';
+
+  try {
+    const res = await fetch(GAS_API_URL);
+    const raw = await res.json();
+
+    // 当日シートのデータを店舗ごとにまとめる
+    const shopMap = {};
+    for (const row of raw) {
+      const name = row.shopName;
+      if (!name) continue;
+      if (!shopMap[name]) {
+        shopMap[name] = {
+          name: name,
+          area: row.area || '',
+          shopNo: row.shopNo || '',
+          menus: [],
+          status: row.status || '提供中'
+        };
+      }
+      if (row.menuName && row.status !== '本日なし') {
+        shopMap[name].menus.push({
+          n: row.menuName,
+          p: row.price ? parseInt(row.price) : 0
+        });
+      }
+      // 状態を更新（本日なし優先）
+      if (row.status === '本日なし') {
+        shopMap[name].status = '本日なし';
+      }
+    }
+
+    SHOP_DATA_LIVE = Object.values(shopMap).filter(s => s.status !== '本日なし');
+    dataLoaded = true;
+
+    const matchDate = raw[0]?.date || '';
+    const opponent = raw[0]?.opponent || '';
+    const label = matchDate && opponent ? `${matchDate} vs ${opponent}` : '当日';
+
+    statusDiv.innerHTML = `<div class="status-banner success">✅ ${label}のメニュー読み込み完了（${SHOP_DATA_LIVE.length}店舗）</div>`;
+
+    // 3秒後にバナーを消す
+    setTimeout(() => { statusDiv.innerHTML = ''; }, 4000);
+
+  } catch (e) {
+    console.error(e);
+    statusDiv.innerHTML = '<div class="status-banner error">⚠️ メニューデータの読み込みに失敗。基本情報でお答えします。</div>';
+    dataLoaded = false;
+  }
+}
+
+// =====================
+// 固定ルール情報
+// =====================
+const RULES_TEXT = `
+【グッズショップ情報】
+- スタジアム内グッズ売店本店：タオルマフラー・グッズ・お土産など
+- サウスゾーン場外特設売店：試合当日営業
+- ハッピーくじブース：試合当日開催（試合によって内容変わる）
+- ファンパーク「山ガチャ」ブース：ガチャガチャ系グッズ
+- オンラインショップ：https://www.yamaga-onlineshop.com/
+- レアルスポーツ（松本市石芝）：ユニフォーム専門、平日11〜20時・土日祝10〜20時
+- 喫茶山雅（松本大手）：グッズも販売、11〜17時（不定休）
+
+【チケット情報】
+- 購入場所：ヤマガチケット（オンライン）、セブンイレブン（Pコード：592-960）、チケットぴあ
+- 席種：SS席・S席・A席・B席・ホーム自由席・アウェイ自由席
+- ホームは南側、アウェイは北側
+- 開門：キックオフ2時間前（シーズンパス保有者は2時間30分前から先行入場）
+- 障がい者手帳持参で半額
+- 車椅子席：メイン・バックスタンドにあり、介助者1名まで同エリア可
+- 未就学児：保護者膝上観戦は無料
+
+【持ち込みルール】
+- 花火・爆竹・発煙筒・ガスホーン：持ち込み一切禁止
+- ビン・カン類：持ち込み禁止
+- ペットボトル：2000mlまで可
+- クーラーボックス・ベビーカー等大型物：各ゲートでお預かり
+- ペット（動物）：禁止（盲導犬・聴導犬は除く）
+
+【エリア規制・アウェイサポーター】
+- アウェイグッズ着用でのホーム自由席・エキサイティングピッチシート・ちょっとピッチシートは入場不可
+- SS席・S席・A席・B席・アウェイ自由席は観戦可
+
+【応援マナー】
+- 車椅子席での立見禁止
+- 観客席上に立った応援禁止
+- フェンス・手すりへの腰掛け・またがり禁止
+- 場内での傘の使用禁止
+- ホイッスル・拡声器等使用禁止
+- スタジアム内・信州スカイパーク内は全面禁煙
+`;
+
+// =====================
+// APIキー管理
+// =====================
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key.startsWith('sk-ant-')) {
+    alert('APIキーは sk-ant- で始まる文字列です。確認してください。');
+    return;
+  }
+  localStorage.setItem('anthropic_api_key', key);
+  showApiSaved();
+}
+
+function showApiSaved() {
+  const saved = document.getElementById('api-saved');
+  const input = document.getElementById('api-key-input');
+  saved.style.display = 'flex';
+  input.value = '••••••••••••••••••••';
+}
+
+function getApiKey() {
+  return localStorage.getItem('anthropic_api_key') || '';
+}
+
+window.addEventListener('load', () => {
+  const key = getApiKey();
+  if (key) {
+    document.getElementById('api-key-input').value = '••••••••••••••••••••';
+    showApiSaved();
+  }
+  loadSheetData();
+});
+
+// =====================
+// チャット
+// =====================
+const chatContainer = document.getElementById('chat-container');
+const userInput = document.getElementById('user-input');
+
+function shopToCard(shop) {
+  const statusLabel = shop.status === '本日限定' ? '本日限定' : '提供中';
+  const statusClass = shop.status === '本日限定' ? 'today-limited' : 'serving';
+  const menus = shop.menus.slice(0, 3).map(m =>
+    `<div class="menu-item">${m.n}${m.p > 0 ? ` <strong>¥${m.p}</strong>` : ''}</div>`
+  ).join('');
+  return `
+    <div class="shop-card">
+      <div class="shop-name">${shop.name}<span class="status-badge ${statusClass}">${statusLabel}</span></div>
+      <div class="shop-area">📍 ${shop.area}</div>
+      ${menus}
+    </div>`;
+}
+
+function addMessage(type, html) {
+  const div = document.createElement('div');
+  div.className = `msg ${type}`;
+  div.innerHTML = `
+    <div class="avatar ${type}">${type === 'ai' ? '⚽' : '👤'}</div>
+    <div class="bubble">${html}</div>`;
+  chatContainer.appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function addLoading() {
+  const div = document.createElement('div');
+  div.className = 'msg ai loading';
+  div.innerHTML = `<div class="avatar ai">⚽</div><div class="bubble"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+  chatContainer.appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  return div;
+}
+
+async function sendMessage() {
+  const text = userInput.value.trim();
+  if (!text) return;
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    alert('まずAPIキーを入力・保存してください。');
+    return;
+  }
+  userInput.value = '';
+  addMessage('user', text);
+  const loading = addLoading();
+
+  // 当日データ or 空の場合はフォールバック
+  const shopsText = SHOP_DATA_LIVE.length > 0
+    ? SHOP_DATA_LIVE.map(s =>
+        `[${s.shopNo}番/${s.area}] ${s.name} メニュー：${s.menus.map(m => m.n + (m.p > 0 ? `¥${m.p}` : '')).join('、')}`
+      ).join('\n')
+    : '（当日メニューデータ未取得。一般的な情報でお答えします）';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `あなたは松本山雅FCのホームスタジアム「サンプロ アルウィン」の非公式案内AIです。チームバモスのボランティアスタッフを補助します。
+グルウィン（スタジアムグルメ）・ルール・マナーについて親しみやすい日本語で答えてください。
+
+【本日の出店メニュー（リアルタイム更新）】
+${shopsText}
+
+【ルール・マナー情報】
+${RULES_TEXT}
+
+回答ルール：
+- 箇条書きや「**太字**」は絶対に使わない。自然な会話文で答える
+- 店舗名を文中に含める（カードが自動表示されるため）
+- 複数該当する場合は最大3店舗に絞る
+- 各店舗は店名とエリアだけ軽く触れる程度でOK。メニュー詳細はカードに任せる
+- データにないことは「現地スタッフにお気軽にどうぞ」と伝える
+- 山雅サポーターへの親しみやすいトーンで
+- 回答は3〜4文程度のコンパクトな文章にまとめる`,
+        messages: [{ role: 'user', content: text }]
+      })
+    });
+
+    const data = await res.json();
+    loading.remove();
+
+    if (data.error) {
+      addMessage('ai', `エラー：${data.error.message}`);
+      return;
+    }
+
+    const answer = data.content?.[0]?.text || '答えが見つかりませんでした。';
+
+    // 言及された店舗を抽出してカード表示
+    const mentionedShops = SHOP_DATA_LIVE.filter(s => answer.includes(s.name));
+
+    let html = `<div>${answer.replace(/\*\*/g, '').replace(/\n/g, '<br>')}</div>`;
+    if (mentionedShops.length > 0) {
+      html += mentionedShops.slice(0, 3).map(s => shopToCard(s)).join('');
+    }
+    addMessage('ai', html);
+
+  } catch (e) {
+    loading.remove();
+    addMessage('ai', '通信エラーが発生しました。APIキーとネット接続を確認してください。');
+  }
+}
+
+function sendSuggestion(text) {
+  userInput.value = text;
+  sendMessage();
+}
+
+userInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendMessage();
+});
+</script>
+</body>
+</html>
